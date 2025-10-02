@@ -5,6 +5,18 @@ import { Package, Drone, TrendingUp, Clock } from 'lucide-react';
 import axios from 'axios';
 import Link from 'next/link';
 
+function getUser() {
+  if (typeof window === 'undefined') return null;
+  const userStr = localStorage.getItem('user');
+  return userStr ? JSON.parse(userStr) : null;
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = '/auth/login';
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 export default function Dashboard() {
@@ -39,14 +51,34 @@ export default function Dashboard() {
       </div>
     );
   }
+const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    setUser(getUser());
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-8">
-      <header className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Otonom Lojistik Ağı</h1>
-        <p className="text-gray-400">Drone Delivery Management System</p>
+      <header className="mb-8 flex justify-between items-center">
+        <div>
+          <h1 className="text-4xl font-bold mb-2">Otonom Lojistik Ağı</h1>
+          <p className="text-gray-400">Drone Delivery Management System</p>
+        </div>
+        <div className="flex items-center gap-4">
+          {user && (
+            <div className="text-right">
+              <p className="text-sm text-gray-400">Hoş geldin,</p>
+              <p className="font-semibold">{user.email}</p>
+            </div>
+          )}
+          <button
+            onClick={logout}
+            className="bg-red-500 hover:bg-red-600 px-6 py-3 rounded-lg transition"
+          >
+            Çıkış
+          </button>
+        </div>
       </header>
-
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <StatCard
           icon={<Package className="w-8 h-8" />}
@@ -138,6 +170,12 @@ function StatusRow({ label, value, color }: any) {
           className="bg-green-500 hover:bg-green-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
         >
           Drone Filosunu Gör
+        </Link>
+<Link
+          href="/create-order"
+          className="bg-purple-500 hover:bg-purple-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
+        >
+          + Yeni Sipariş
         </Link>
       </div>
     </div>
