@@ -9,9 +9,8 @@ export class OrdersService {
   async create(dto: CreateOrderDto) {
     const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
     
-    // Basit fiyat hesaplama (gerçekte daha karmaşık olacak)
     const basePrice = 10;
-    const distancePrice = Math.random() * 10 + 5; // Simüle edilmiş mesafe
+    const distancePrice = Math.random() * 10 + 5;
     const weightPrice = dto.packageWeight * 2;
     const priorityMultiplier = dto.priority === 'CRITICAL' ? 2 : dto.priority === 'URGENT' ? 1.5 : 1;
     const totalPrice = (basePrice + distancePrice + weightPrice) * priorityMultiplier;
@@ -27,12 +26,11 @@ export class OrdersService {
         priority: dto.priority || 'NORMAL',
         status: OrderStatus.PENDING,
         totalPrice: Math.round(totalPrice * 100) / 100,
-        distance: Math.random() * 10 + 1, // Simüle
-        estimatedTime: Math.floor(Math.random() * 20 + 10), // 10-30 dakika
+        distance: Math.random() * 10 + 1,
+        estimatedTime: Math.floor(Math.random() * 20 + 10),
       },
     });
 
-    // Tracking kaydı oluştur
     await this.prisma.orderTracking.create({
       data: {
         orderId: order.id,
@@ -44,10 +42,27 @@ export class OrdersService {
     return order;
   }
 
-  async findAll() {
-    return this.prisma.order.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
+  async findAll(page: number = 1, limit: number = 10) {
+    const skip = (page - 1) * limit;
+    
+    const [orders, total] = await Promise.all([
+      this.prisma.order.findMany({
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.order.count(),
+    ]);
+
+    return {
+      data: orders,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: string) {
@@ -63,14 +78,13 @@ export class OrdersService {
   }
 
   async update(id: string, dto: UpdateOrderDto) {
-    await this.findOne(id); // Kontrol et
+    await this.findOne(id);
 
     const order = await this.prisma.order.update({
       where: { id },
       data: dto,
     });
 
-    // Tracking kaydı ekle
     if (dto.status) {
       await this.prisma.orderTracking.create({
         data: {
@@ -94,17 +108,24 @@ export class OrdersService {
   }
 
   async getStats() {
-    const [total, pending, delivered] = await Promise.all([
+    const [total, pending, delivered, inProgress] = await Promise.all([
       this.prisma.order.count(),
       this.prisma.order.count({ where: { status: 'PENDING' } }),
       this.prisma.order.count({ where: { status: 'DELIVERED' } }),
+      this.prisma.order.count({ 
+        where: { 
+          status: { 
+            in: ['ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'] 
+          } 
+        } 
+      }),
     ]);
 
     return {
       total,
       pending,
       delivered,
-      inProgress: total - pending - delivered,
+      inProgress,
       successRate: total > 0 ? Math.round((delivered / total) * 100) : 0,
     };
   }

@@ -1,38 +1,41 @@
-import { Controller, Get, Post, Put, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, Put } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 import { CreateOrderDto, UpdateOrderDto } from './dto';
 
 @Controller('orders')
 export class OrdersController {
-  constructor(private ordersService: OrdersService) {}
+  constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
-  create(@Body() dto: CreateOrderDto) {
+  async create(@Body() dto: CreateOrderDto) {
     return this.ordersService.create(dto);
   }
 
   @Get()
-  findAll() {
-    return this.ordersService.findAll();
+  async findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
+    return this.ordersService.findAll(
+      page ? parseInt(page) : 1,
+      limit ? parseInt(limit) : 10
+    );
   }
 
   @Get('stats')
-  getStats() {
+  async getStats() {
     return this.ordersService.getStats();
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string) {
     return this.ordersService.findOne(id);
   }
 
-  @Put(':id')
-  update(@Param('id') id: string, @Body() dto: UpdateOrderDto) {
-    return this.ordersService.update(id, dto);
+  @Get(':id/tracking')
+  async getTracking(@Param('id') id: string) {
+    return this.ordersService.getTracking(id);
   }
 
-  @Get(':id/tracking')
-  getTracking(@Param('id') id: string) {
-    return this.ordersService.getTracking(id);
+  @Put(':id')
+  async update(@Param('id') id: string, @Body() dto: UpdateOrderDto) {
+    return this.ordersService.update(id, dto);
   }
 }

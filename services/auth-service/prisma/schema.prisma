@@ -8,18 +8,16 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  password  String
-  role      String   @default("CUSTOMER")
-  firstName String?  @map("first_name")
-  lastName  String?  @map("last_name")
-  phone     String?
-  
-  isVerified Boolean @default(false) @map("is_verified")
-  
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id         String   @id @default(uuid())
+  email      String   @unique
+  password   String
+  role       String   @default("CUSTOMER")
+  firstName  String?  @map("first_name")
+  lastName   String?  @map("last_name")
+  phone      String?
+  isVerified Boolean  @default(false) @map("is_verified")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
   @@map("users")
 }
@@ -32,59 +30,4 @@ model RefreshToken {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("refresh_tokens")
-}
-model Order {
-  id              String   @id @default(uuid())
-  orderNumber     String   @unique @map("order_number")
-  
-  customerId      String   @map("customer_id")
-  storeId         String   @map("store_id")
-  droneId         String?  @map("drone_id")
-  
-  status          String   @default("PENDING")
-  priority        String   @default("NORMAL")
-  
-  pickupAddress   String   @map("pickup_address")
-  deliveryAddress String   @map("delivery_address")
-  
-  packageWeight   Float    @map("package_weight")
-  
-  distance        Float?
-  estimatedTime   Int?     @map("estimated_time")
-  
-  totalPrice      Float    @map("total_price")
-  
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-
-  @@map("orders")
-}
-
-model OrderTracking {
-  id        String   @id @default(uuid())
-  orderId   String   @map("order_id")
-  status    String
-  notes     String?
-  timestamp DateTime @default(now())
-
-  @@map("order_tracking")
-}
-model Drone {
-  id              String   @id @default(uuid())
-  name            String
-  model           String?
-  status          String   @default("OFFLINE")
-  batteryLevel    Int      @default(100) @map("battery_level")
-  
-  maxPayloadKg    Float    @map("max_payload_kg") @default(5.0)
-  maxRangeKm      Float    @map("max_range_km") @default(20.0)
-  
-  currentOrderId  String?  @unique @map("current_order_id")
-  totalDeliveries Int      @default(0) @map("total_deliveries")
-  totalDistanceKm Float    @default(0) @map("total_distance_km")
-  
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-
-  @@map("drones")
 }

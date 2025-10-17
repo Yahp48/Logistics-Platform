@@ -19,10 +19,27 @@ export class DronesService {
     });
   }
 
-  async findAll() {
-    return this.prisma.drone.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
+  async findAll(page: number = 1, limit: number = 20) {
+    const skip = (page - 1) * limit;
+    
+    const [drones, total] = await Promise.all([
+      this.prisma.drone.findMany({
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.drone.count(),
+    ]);
+
+    return {
+      data: drones,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: string) {
@@ -55,13 +72,14 @@ export class DronesService {
   }
 
   async getStats() {
-    const [total, active, charging, maintenance] = await Promise.all([
+    const [total, active, charging, maintenance, offline] = await Promise.all([
       this.prisma.drone.count(),
       this.prisma.drone.count({ where: { status: 'ACTIVE' } }),
       this.prisma.drone.count({ where: { status: 'CHARGING' } }),
       this.prisma.drone.count({ where: { status: 'MAINTENANCE' } }),
+      this.prisma.drone.count({ where: { status: 'OFFLINE' } }),
     ]);
 
-    return { total, active, charging, maintenance, offline: total - active - charging - maintenance };
+    return { total, active, charging, maintenance, offline };
   }
 }

@@ -1,4 +1,7 @@
+version: '3.8'
+
 services:
+  # Database
   postgres:
     image: postgres:15
     container_name: logistics_postgres
@@ -15,12 +18,173 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - logistics-network
 
+  # Cache & Message Broker
   redis:
     image: redis:7-alpine
     container_name: logistics_redis
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - logistics-network
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: logistics_auth
+    ports:
+      - "3001:3001"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/logistics_dev?schema=public
+      - JWT_SECRET=super-secret-jwt-key-change-this-in-production-min-32-chars
+      - JWT_REFRESH_SECRET=another-super-secret-refresh-key-change-in-prod-32-chars
+      - AUTH_SERVICE_PORT=3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - logistics-network
+    restart: unless-stopped
+
+  # Order Service
+  order-service:
+    build:
+      context: ./services/order-service
+      dockerfile: Dockerfile
+    container_name: logistics_order
+    ports:
+      - "3002:3002"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/logistics_dev?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - ORDER_SERVICE_PORT=3002
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - logistics-network
+    restart: unless-stopped
+
+  # Fleet Service
+  fleet-service:
+    build:
+      context: ./services/fleet-service
+      dockerfile: Dockerfile
+    container_name: logistics_fleet
+    ports:
+      - "3003:3003"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/logistics_dev?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - FLEET_SERVICE_PORT=3003
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - logistics-network
+    restart: unless-stopped
+
+  # WebSocket Service
+  websocket-service:
+    build:
+      context: ./services/websocket-service
+      dockerfile: Dockerfile
+    container_name: logistics_websocket
+    ports:
+      - "3004:3004"
+    environment:
+      - WEBSOCKET_PORT=3004
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CORS_ORIGIN=http://localhost:3000
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - logistics-network
+    restart: unless-stopped
+
+  # Route Service
+  route-service:
+    build:
+      context: ./services/route-service
+      dockerfile: Dockerfile
+    container_name: logistics_route
+    ports:
+      - "3005:3005"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/logistics_dev?schema=public
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - ROUTE_SERVICE_PORT=3005
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - logistics-network
+    restart: unless-stopped
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: logistics_gateway
+    ports:
+      - "4000:4000"
+    environment:
+      - API_GATEWAY_PORT=4000
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - ORDER_SERVICE_URL=http://order-service:3002
+      - FLEET_SERVICE_URL=http://fleet-service:3003
+      - ROUTE_SERVICE_URL=http://route-service:3005
+    depends_on:
+      - auth-service
+      - order-service
+      - fleet-service
+      - route-service
+    networks:
+      - logistics-network
+    restart: unless-stopped
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: logistics_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4000
+      - NEXT_PUBLIC_WS_URL=http://localhost:3004
+    depends_on:
+      - api-gateway
+      - websocket-service
+    networks:
+      - logistics-network
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+
+networks:
+  logistics-network:
+    driver: bridge

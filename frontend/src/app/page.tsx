@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { Package, Drone, TrendingUp, Clock } from 'lucide-react';
-import axios from 'axios';
 import Link from 'next/link';
+import axios from 'axios';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 function getUser() {
   if (typeof window === 'undefined') return null;
@@ -17,45 +19,30 @@ function logout() {
   window.location.href = '/auth/login';
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-
 export default function Dashboard() {
+  const [user, setUser] = useState<any>(null);
   const [orderStats, setOrderStats] = useState<any>(null);
   const [droneStats, setDroneStats] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setUser(getUser());
     fetchStats();
-    const interval = setInterval(fetchStats, 5000);
+    const interval = setInterval(fetchStats, 10000);
     return () => clearInterval(interval);
   }, []);
 
   const fetchStats = async () => {
     try {
       const [orders, drones] = await Promise.all([
-        axios.get(`${API_URL}/orders/stats`),
-        axios.get(`${API_URL}/drones/stats`),
+        axios.get(`${API_URL}/api/v1/orders/stats`),
+        axios.get(`${API_URL}/api/v1/drones/stats`),
       ]);
       setOrderStats(orders.data);
       setDroneStats(drones.data);
-      setLoading(false);
     } catch (error) {
       console.error('Error fetching stats:', error);
     }
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
-  }
-const [user, setUser] = useState<any>(null);
-
-  useEffect(() => {
-    setUser(getUser());
-  }, []);
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-8">
@@ -79,6 +66,7 @@ const [user, setUser] = useState<any>(null);
           </button>
         </div>
       </header>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <StatCard
           icon={<Package className="w-8 h-8" />}
@@ -106,7 +94,7 @@ const [user, setUser] = useState<any>(null);
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <div className="bg-gray-800 rounded-lg p-6">
           <h2 className="text-2xl font-bold mb-4">Sipariş Durumu</h2>
           <div className="space-y-3">
@@ -125,6 +113,33 @@ const [user, setUser] = useState<any>(null);
             <StatusRow label="Offline" value={droneStats?.offline || 0} color="red" />
           </div>
         </div>
+      </div>
+
+      <div className="flex gap-4">
+        <Link
+          href="/orders"
+          className="bg-blue-500 hover:bg-blue-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
+        >
+          Siparişleri Gör
+        </Link>
+        <Link
+          href="/drones"
+          className="bg-green-500 hover:bg-green-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
+        >
+          Drone Filosunu Gör
+        </Link>
+        <Link
+          href="/create-order"
+          className="bg-purple-500 hover:bg-purple-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
+        >
+          + Yeni Sipariş
+        </Link>
+        <Link
+          href="/orders/test-order-id"
+          className="bg-orange-500 hover:bg-orange-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
+        >
+          Test Tracking
+        </Link>
       </div>
     </div>
   );
@@ -158,26 +173,6 @@ function StatusRow({ label, value, color }: any) {
         <span>{label}</span>
       </div>
       <span className="font-bold text-xl">{value}</span>
-	<div className="mt-8 flex gap-4">
-        <Link
-          href="/orders"
-          className="bg-blue-500 hover:bg-blue-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
-        >
-          Siparişleri Gör
-        </Link>
-        <Link
-          href="/drones"
-          className="bg-green-500 hover:bg-green-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
-        >
-          Drone Filosunu Gör
-        </Link>
-<Link
-          href="/create-order"
-          className="bg-purple-500 hover:bg-purple-600 px-8 py-4 rounded-lg transition font-semibold text-lg"
-        >
-          + Yeni Sipariş
-        </Link>
-      </div>
     </div>
   );
 }

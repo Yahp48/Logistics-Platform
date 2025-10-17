@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Package, Clock, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import axios from 'axios';
 import Link from 'next/link';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchOrders();
@@ -19,11 +20,13 @@ export default function OrdersPage() {
 
   const fetchOrders = async () => {
     try {
-      const response = await axios.get(`${API_URL}/orders`);
-      setOrders(response.data);
+      const response = await axios.get(`${API_URL}/api/v1/orders`);
+      setOrders(response.data.data || response.data);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching orders:', error);
+      setError('Failed to load orders');
+      setLoading(false);
     }
   };
 
@@ -42,7 +45,7 @@ export default function OrdersPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
+        <div className="text-white text-xl">Loading orders...</div>
       </div>
     );
   }
@@ -62,6 +65,12 @@ export default function OrdersPage() {
         </Link>
       </div>
 
+      {error && (
+        <div className="bg-red-500 text-white p-4 rounded-lg mb-4">
+          {error}
+        </div>
+      )}
+
       <div className="bg-gray-800 rounded-lg overflow-hidden">
         <table className="w-full">
           <thead className="bg-gray-700">
@@ -72,13 +81,13 @@ export default function OrdersPage() {
               <th className="text-left p-4">Durum</th>
               <th className="text-left p-4">Mesafe</th>
               <th className="text-left p-4">Fiyat</th>
-              <th className="text-left p-4">Tarih</th>
+              <th className="text-left p-4">İşlem</th>
             </tr>
           </thead>
           <tbody>
             {orders.map((order) => (
               <tr key={order.id} className="border-t border-gray-700 hover:bg-gray-700 transition">
-                <td className="p-4 font-mono">{order.orderNumber}</td>
+                <td className="p-4 font-mono text-sm">{order.orderNumber}</td>
                 <td className="p-4">
                   <div className="flex items-center space-x-2">
                     <MapPin className="w-4 h-4 text-blue-500" />
@@ -98,8 +107,13 @@ export default function OrdersPage() {
                 </td>
                 <td className="p-4">{order.distance?.toFixed(1)} km</td>
                 <td className="p-4 font-bold text-green-500">${order.totalPrice?.toFixed(2)}</td>
-                <td className="p-4 text-sm text-gray-400">
-                  {new Date(order.createdAt).toLocaleDateString('tr-TR')}
+                <td className="p-4">
+                  <Link
+                    href={`/orders/${order.id}`}
+                    className="text-blue-400 hover:text-blue-300 text-sm underline"
+                  >
+                    Detay
+                  </Link>
                 </td>
               </tr>
             ))}
@@ -107,9 +121,9 @@ export default function OrdersPage() {
         </table>
       </div>
 
-      {orders.length === 0 && (
+      {orders.length === 0 && !error && (
         <div className="text-center py-12 text-gray-500">
-          Henüz sipariş yok
+          Henüz sipariş yok. Yeni sipariş oluşturmak için Create Order sayfasını kullanın.
         </div>
       )}
     </div>

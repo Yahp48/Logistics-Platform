@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { DronesService } from './drones.service';
 import { CreateDroneDto, UpdateDroneDto } from './dto';
 
@@ -12,8 +12,11 @@ export class DronesController {
   }
 
   @Get()
-  findAll() {
-    return this.dronesService.findAll();
+  findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
+    return this.dronesService.findAll(
+      page ? parseInt(page) : 1,
+      limit ? parseInt(limit) : 20
+    );
   }
 
   @Get('available')
